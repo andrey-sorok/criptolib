@@ -14,6 +14,7 @@
 #include "PKIManager.h"
 #include "TlsContextBuilder.h"
 #include "TlsSocket.h"
+#include "CertificateVerifier.h"
 
 constexpr int PORT = 8080;
 
@@ -96,6 +97,11 @@ int main()
     pkiServer.load_cert("pki/server/server.crt");
     pkiServer.load_key("pki/server/server.key");
 
+    // Загружаем CRL. Если файла нет — проверка отзыва просто не включится.
+    if(!pkiServer.load_crl("pki/ca/ca.crl")) {
+        std::cerr << "[WARN] Failed to load CRL for server (revocation check disabled)\n";
+    }
+
     if(!pkiServer.validate_pair()) {
         std::cerr << "Ошибка валидации серверных ключей\n";
         return 1;
@@ -111,6 +117,10 @@ int main()
     pkiClient.load_ca("pki/ca/ca.crt");
     pkiClient.load_cert("pki/client/client.crt");
     pkiClient.load_key("pki/client/client.key");
+
+    if(!pkiClient.load_crl("pki/ca/ca.crl")) {
+        std::cerr << "[WARN] Failed to load CRL for client (revocation check disabled)\n";
+    }
 
     if(!pkiClient.validate_pair()) {
         std::cerr << "Ошибка валидации клиентских ключей\n";
@@ -147,7 +157,11 @@ int main()
         return 1;
     }
 
-    // 5. Делаем TLS handshake на клиенте
+    // 5. Проверяем DNS-имя сертификата сервера на стороне клиента.
+    //    Если строка пустая — проверка отключена.
+    CertificateVerifier::set_expected_hostname("localhost");
+
+    // 6. Делаем TLS handshake на клиенте
     TlsSocket tls_client(ctx_client.get(), sock);
     if (!tls_client.handshake(false)) {
         std::cerr << "[Client] mTLS Handshake FAILED!\n";

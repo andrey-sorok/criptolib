@@ -35,5 +35,6 @@ class PKIManager
     bool load_ca(const std::string& ca_path);
     bool load_cert(const std::string& cert_path);
     bool load_key(const std::string& key_path);
+    bool load_crl(const std::string& crl_path);
     bool validate_pair() const;
 };

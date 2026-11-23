@@ -35,6 +35,37 @@ bool PKIManager::load_ca(const std::string& ca_path)
     return true;
 }
 
+bool PKIManager::load_crl(const std::string& crl_path)
+{
+    if (!ca_store)
+        return false;
+
+    FILE* f_crl = fopen(crl_path.c_str(), "r");
+    if (!f_crl)
+        return false;
+
+    X509_CRL* raw_crl = PEM_read_X509_CRL(f_crl, nullptr, nullptr, nullptr);
+    fclose(f_crl);
+    if (!raw_crl)
+        return false;
+
+    // X509_STORE_add_crl забирает свою ссылку на CRL, нашу нужно освободить
+    if (X509_STORE_add_crl(ca_store.get(), raw_crl) != 1)
+    {
+        X509_CRL_free(raw_crl);
+        return false;
+    }
+    X509_CRL_free(raw_crl);
+
+    // Включаем проверку отзыва только тогда, когда CRL реально загружен.
+    // CRL_CHECK       — проверять CRL конечного сертификата;
+    // CRL_CHECK_ALL   — проверять CRL по всей цепочке.
+    X509_STORE_set_flags(ca_store.get(),
+                         X509_V_FLAG_CRL_CHECK | X509_V_FLAG_CRL_CHECK_ALL);
+
+    return true;
+}
+
 bool PKIManager::load_cert(const std::string& cert_path)
 {
 

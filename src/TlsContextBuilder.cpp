@@ -57,7 +57,8 @@ SSLCTXPtr TlsContextBuilder::build_context(PKIManager &pki, bool is_server, bool
             SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, nullptr);
         }
     }else{
-        SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, nullptr);
+        // Клиент проверяет сертификат сервера (цепочку, даты, отзыв и DNS-имя)
+        SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, CertificateVerifier::verify_callback);
     }
 
     SSLCTXPtr ssl_ctx_ptr(ctx);

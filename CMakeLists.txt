@@ -20,7 +20,8 @@ find_package(Threads REQUIRED)
 # Просим OpenSSL (Conan сам его скачает и подставит пути)
 find_package(OpenSSL REQUIRED)
 
-add_executable (${PROJECT_NAME} ${SOURCES})
+#add_executable (${PROJECT_NAME} ${SOURCES})
+add_library(${PROJECT_NAME} STATIC ${SOURCES})
 target_link_libraries("${PROJECT_NAME}" PRIVATE Threads::Threads OpenSSL::SSL OpenSSL::Crypto)
 
 # Подключаем заголовки
@@ -29,3 +30,14 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
+
+# Установка самой библиотеки (в lib/)
+install(TARGETS criptolib
+    EXPORT criptolibTargets
+    RUNTIME DESTINATION bin
+    LIBRARY DESTINATION lib
+    ARCHIVE DESTINATION lib
+)
+
+# Установка заголовочных файлов (в include/)
+install(DIRECTORY include/ DESTINATION include)
